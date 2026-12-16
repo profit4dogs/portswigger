@@ -2,6 +2,29 @@ import requests as req
 import sys
 import argparse
 
+def validate_preview(preview: str) -> int:
+    """
+    Check the range of the preview argument.
+    """
+    try:
+        value = int(preview)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"Preview must be an integer, got '{preview}'")
+    if not (20 <= value <= 2000):
+        raise argparse.ArgumentTypeError(f"Preview must be between 20 and 2000, got '{preview}'")
+    return value
+
+def validate_timeout(timeout: str) -> float:
+    """
+    Check the range of the timeout argument.
+    """
+    try:
+        value = float(timeout)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"Timeout must be a float or int, got '{timeout}'")
+    if not (1.0 <= value <= 300.0):
+        raise argparse.ArgumentTypeError(f"Timeout must be between 1.0 and 300.0, got '{timeout}'")
+    return value
 
 def parse_arguments() -> argparse.Namespace:
     """
@@ -11,14 +34,26 @@ def parse_arguments() -> argparse.Namespace:
         argparse.Namespace: Parsed command line arguments.
     """
     parser = argparse.ArgumentParser(description='HTTP Inspector Tool')
-    parser.add_argument('url', help='The URL to inspect')
-    parser.add_argument('-t', '--timeout', type=float, default=10, min=2, max=300, help='Timeout for the request in seconds')
-    parser.add_argument('-p', '--preview', type=int, default=500,min=20, max=2000, help='Maximum size of response body to display')
+    parser.add_argument(
+        'url',
+        help='The URL to inspect')
+    parser.add_argument(
+        '-t',
+        '--timeout',
+        type=validate_timeout,
+        default=10.0,
+        help='Timeout for the request in seconds (1.0 to 300.0)')
+    parser.add_argument(
+        '-p',
+        '--preview',
+        type=validate_preview,
+        default=500,
+        help='Maximum size of response body to display in characters (20 to 2000)')
 
     return parser.parse_args()
 
-def fetch_response(url: str, timeout: float):
-    return req.get(url, timeout)
+def fetch_response(url: str, timeout: float) -> req.Response:
+    return req.get(url, timeout=timeout)
 
 def display_response(response: req.Response, preview: int) -> None:
     content_type = response.headers.get('content-type','unknown')
